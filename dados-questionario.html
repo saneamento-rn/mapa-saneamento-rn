@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do Questionário — Mapa do Saneamento RN</title>
+<meta name="description" content="Painel com os resultados do questionário pós-projeto do Mapa do Saneamento em Ribeirão das Neves.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💧</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0b2a4a; --surface:#123c63; --surface-2:#194a78;
+  --line:#4fb3d9; --line-soft:#2d5d82; --ink:#eaf3fb; --muted:#9dc0da; --accent:#ffb454; --accent-ink:#1a1206;
+  --good:#7fd1a0; --bad:#e2725b;
+  --font-display:'Oswald',"Arial Narrow",sans-serif; --font-body:'IBM Plex Sans',"Segoe UI",sans-serif; --font-mono:'IBM Plex Mono',"Courier New",monospace;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#eef3f8; --surface:#ffffff; --surface-2:#e3edf6;
+    --line:#2c7aa8; --line-soft:#b9d2e3; --ink:#0d2a44; --muted:#4c6b85; --accent:#c97a1b; --accent-ink:#fff8ef;
+    --good:#2e8b57; --bad:#c1452e;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.45}
+h1,h2,h3{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.04em;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+header{border-bottom:2px solid var(--line-soft);padding-bottom:12px;margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+header h1{font-size:clamp(20px,4vw,28px)}
+header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.nav-link{display:inline-flex;align-items:center;gap:6px;color:var(--line);text-decoration:none;font-size:13.5px;font-weight:500;border:1px solid var(--line-soft);padding:9px 14px;border-radius:4px;transition:background-color .12s ease,transform .12s ease}
+.nav-link:hover{background:var(--surface-2)}
+.nav-link:active{transform:scale(.96)}
+
+.state-msg{background:var(--surface);border:1px solid var(--line-soft);border-radius:4px;padding:16px;color:var(--muted);font-size:14px;text-align:center}
+.state-msg.error{border-color:var(--bad);color:var(--bad)}
+
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--line-soft);border-radius:4px;padding:16px;text-align:center}
+.kpi .label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.kpi .value{font-family:var(--font-display);font-size:clamp(18px,3vw,26px);color:var(--line);line-height:1.2}
+.kpi.amber .value{color:var(--accent)}
+
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:var(--surface);border:1px solid var(--line-soft);border-radius:4px;padding:16px}
+.chart-card h2{font-size:12.5px;color:var(--muted);letter-spacing:.03em;text-transform:none;margin-bottom:12px;line-height:1.35}
+.chart-card .chart-box{position:relative;height:220px}
+@media (max-width:760px){
+  .kpi-row{grid-template-columns:1fr}
+  .charts-row{grid-template-columns:1fr}
+}
+
+.table-section h2{font-size:13px;color:var(--muted);letter-spacing:.06em;margin-bottom:10px}
+.table-scroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:4px;-webkit-overflow-scrolling:touch}
+table.data-table{border-collapse:collapse;width:100%;min-width:1100px;font-size:13px}
+table.data-table thead th{position:sticky;top:0;background:var(--bg);color:#ffffff;text-align:left;padding:10px 12px;font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;border-bottom:2px solid var(--line);white-space:nowrap}
+table.data-table tbody td{padding:9px 12px;border-bottom:1px solid var(--line-soft);color:var(--ink);vertical-align:top;min-width:160px}
+table.data-table tbody tr:nth-child(even){background:var(--surface-2)}
+table.data-table tbody tr:hover{background:var(--line-soft)}
+
+.toolbar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:4px;border:1px solid var(--line);padding:9px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font-body);background:var(--surface-2);color:var(--ink);transition:transform .12s ease,filter .12s ease}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:scale(.95)}
+
+footer{color:var(--muted);font-size:11.5px;border-top:1px solid var(--line-soft);padding-top:10px;margin-top:20px}
+a{color:var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Painel do Questionário</h1>
+      <p>Resultados do questionário pós-projeto &middot; Ribeirão das Neves, MG</p>
+    </div>
+    <a class="nav-link" href="index.html">🗺️ Voltar ao mapa</a>
+  </header>
+
+  <div class="toolbar-top">
+    <div></div>
+    <button class="btn" id="btn-refresh">🔄 Atualizar dados</button>
+  </div>
+
+  <div id="state" class="state-msg">Carregando dados da planilha…</div>
+
+  <div id="content" hidden>
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="label">Total de respostas</div>
+        <div class="value" id="kpi-total">—</div>
+      </div>
+      <div class="kpi amber">
+        <div class="label">Bairro mais citado</div>
+        <div class="value" id="kpi-bairro">—</div>
+      </div>
+      <div class="kpi amber">
+        <div class="label">Faixa etária mais comum</div>
+        <div class="value" id="kpi-faixa">—</div>
+      </div>
+    </div>
+
+    <div class="charts-row" id="charts-row">
+      <!-- gerado via JS, um cartão por pergunta de múltipla escolha -->
+    </div>
+
+    <div class="table-section">
+      <h2>Todas as respostas</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr id="table-head"></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>Ferramenta do projeto de extensão &ldquo;Mapa de Impacto do Saneamento em Ribeirão das Neves&rdquo;. Dados: planilha do Google Sheets do projeto, aba &ldquo;Questionario&rdquo;.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== CONFIGURAÇÃO ===== */
+var SHEET_ID = "1Ka8i2W7QCHxs_B6wB2ll7kn5wfaYqfqjCQv-1x-hExo";
+var SHEET_NAME = "Questionario";
+var CSV_URL = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(SHEET_NAME);
+
+var FALLBACK_COLORS = ["#4fb3d9","#ffb454","#e2725b","#9bc258","#b58aec","#f2c14e","#9aa7b5","#5bc0de"];
+
+/* Perguntas de múltipla escolha que viram gráfico, na ordem do questionário */
+var PERGUNTAS = [
+  { key:"Faixa etária", titulo:"Faixa etária" },
+  { key:"Sabia denunciar antes", titulo:"Sabia a quem recorrer antes do projeto?" },
+  { key:"Entendeu diferença pontual/comunitário", titulo:"Entendeu a diferença entre problema pontual e comunitário?" },
+  { key:"Conhecimento sobre saúde", titulo:"Conhecimento sobre impactos na saúde da família" },
+  { key:"Disposição para denunciar", titulo:"Disposição para denunciar no futuro" },
+  { key:"Conversou com outros", titulo:"Conversou com vizinhos/família sobre o mapa?" },
+  { key:"Segurança para cobrar órgãos", titulo:"Sente-se mais seguro(a) para cobrar órgãos públicos?" },
+  { key:"Mapeamento dá visibilidade", titulo:"O mapeamento coletivo dá visibilidade ao problema?" }
+];
+
+/* ---------- parser de CSV (respeita aspas e vírgulas dentro de campos) ---------- */
+function parseCSV(text){
+  var rows = [];
+  var row = [];
+  var field = "";
+  var inQuotes = false;
+  for (var i = 0; i < text.length; i++){
+    var c = text[i], next = text[i+1];
+    if (inQuotes){
+      if (c === '"' && next === '"'){ field += '"'; i++; }
+      else if (c === '"'){ inQuotes = false; }
+      else { field += c; }
+    } else {
+      if (c === '"'){ inQuotes = true; }
+      else if (c === ','){ row.push(field); field = ""; }
+      else if (c === '\r'){ /* ignore */ }
+      else if (c === '\n'){ row.push(field); rows.push(row); row = []; field = ""; }
+      else { field += c; }
+    }
+  }
+  if (field.length || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(function(r){ return r.length > 1 || (r.length===1 && r[0] !== ""); });
+}
+
+function toObjects(rows){
+  if (!rows.length) return [];
+  var headers = rows[0];
+  return rows.slice(1).map(function(r){
+    var o = {};
+    headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ""; });
+    return o;
+  });
+}
+
+function countBy(list, key){
+  var counts = {};
+  list.forEach(function(o){
+    var v = (o[key] || "").trim();
+    if (!v) return;
+    counts[v] = (counts[v] || 0) + 1;
+  });
+  return counts;
+}
+
+function topKey(counts){
+  var best = null, bestN = -1;
+  Object.keys(counts).forEach(function(k){ if (counts[k] > bestN){ best = k; bestN = counts[k]; } });
+  return best;
+}
+
+function sortedEntries(counts){
+  return Object.keys(counts).map(function(k){ return [k, counts[k]]; }).sort(function(a,b){ return b[1]-a[1]; });
+}
+
+function showState(msg, isError){
+  var el = document.getElementById("state");
+  el.textContent = msg;
+  el.className = "state-msg" + (isError ? " error" : "");
+  el.hidden = false;
+  document.getElementById("content").hidden = true;
+}
+
+var charts = [];
+
+function render(rows){
+  if (!rows.length){
+    showState("Ainda não há nenhuma resposta do questionário. Assim que alguém responder pelo site, os dados aparecem aqui.", false);
+    return;
+  }
+  document.getElementById("state").hidden = true;
+  document.getElementById("content").hidden = false;
+
+  var bairroCounts = countBy(rows, "Bairro");
+  var faixaCounts = countBy(rows, "Faixa etária");
+
+  document.getElementById("kpi-total").textContent = rows.length;
+  document.getElementById("kpi-bairro").textContent = topKey(bairroCounts) || "—";
+  document.getElementById("kpi-faixa").textContent = topKey(faixaCounts) || "—";
+
+  charts.forEach(function(c){ c.destroy(); });
+  charts = [];
+
+  var chartsRow = document.getElementById("charts-row");
+  chartsRow.innerHTML = "";
+
+  PERGUNTAS.forEach(function(pergunta, idx){
+    var counts = countBy(rows, pergunta.key);
+    var entries = sortedEntries(counts);
+    if (!entries.length) return;
+
+    var card = document.createElement("div");
+    card.className = "chart-card";
+    var h2 = document.createElement("h2");
+    h2.textContent = pergunta.titulo;
+    var box = document.createElement("div");
+    box.className = "chart-box";
+    var canvas = document.createElement("canvas");
+    canvas.id = "chart-q" + idx;
+    box.appendChild(canvas);
+    card.appendChild(h2);
+    card.appendChild(box);
+    chartsRow.appendChild(card);
+
+    var chart = new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: entries.map(function(e){ return e[0]; }),
+        datasets: [{
+          data: entries.map(function(e){ return e[1]; }),
+          backgroundColor: entries.map(function(e,i){ return FALLBACK_COLORS[i % FALLBACK_COLORS.length]; }),
+          borderRadius: 3
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--muted"), precision: 0 }, grid: { color: getComputedStyle(document.body).getPropertyValue("--line-soft") } },
+          y: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--ink"), font: { size: 10.5 } }, grid: { display: false } }
+        }
+      }
+    });
+    charts.push(chart);
+  });
+
+  // tabela
+  var cols = ["Data/Hora","Bairro","Faixa etária","Sabia denunciar antes","Entendeu diferença pontual/comunitário","Conhecimento sobre saúde","Disposição para denunciar","Conversou com outros","Segurança para cobrar órgãos","Mapeamento dá visibilidade","Maior impacto (aberta)","Comentário (aberta)"];
+  var head = document.getElementById("table-head");
+  head.innerHTML = "";
+  cols.forEach(function(c){
+    var th = document.createElement("th"); th.textContent = c; head.appendChild(th);
+  });
+
+  var body = document.getElementById("table-body");
+  body.innerHTML = "";
+  rows.slice().reverse().forEach(function(r){
+    var tr = document.createElement("tr");
+    cols.forEach(function(c){
+      var td = document.createElement("td");
+      td.textContent = r[c] || "—";
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+
+function load(){
+  showState("Carregando dados da planilha…", false);
+  fetch(CSV_URL, { cache: "no-store" })
+    .then(function(r){
+      if (!r.ok) throw new Error("status " + r.status);
+      return r.text();
+    })
+    .then(function(text){
+      var rows = toObjects(parseCSV(text));
+      render(rows);
+    })
+    .catch(function(err){
+      console.error("Falha ao carregar o painel:", err);
+      showState("Não foi possível carregar os dados agora. Confira se a planilha está compartilhada como \"Qualquer pessoa com o link — Leitor\" e tente novamente.", true);
+    });
+}
+
+document.getElementById("btn-refresh").addEventListener("click", load);
+load();
+
+})();
+</script>
+</body>
+</html>
